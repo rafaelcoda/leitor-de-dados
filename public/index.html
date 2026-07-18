@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Extrator de Documentos de Identidade</title>
+<style>
+  :root {
+    --bg: #f6f5f2;
+    --card: #ffffff;
+    --ink: #1e1c1a;
+    --muted: #6b6660;
+    --accent: #b3542e;
+    --accent-dark: #93401f;
+    --border: #e5e2dc;
+    --ok: #2f7d4f;
+    --warn: #b3542e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 40px 20px;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 1.6rem;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    color: var(--muted);
+    margin-bottom: 28px;
+    font-size: 0.95rem;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .dropzone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 32px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .dropzone:hover, .dropzone.drag {
+    border-color: var(--accent);
+    background: #fdf6f2;
+  }
+  .dropzone input { display: none; }
+  .dropzone p { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; }
+  .preview {
+    margin-top: 16px;
+    display: none;
+  }
+  .preview.show { display: block; }
+  .preview img {
+    max-width: 100%;
+    max-height: 320px;
+    border-radius: 10px;
+    display: block;
+    margin: 0 auto;
+  }
+  .preview .filename {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 8px;
+  }
+  button.primary {
+    width: 100%;
+    margin-top: 18px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 13px 20px;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  button.primary:hover { background: var(--accent-dark); }
+  button.primary:disabled {
+    background: #cbc5bd;
+    cursor: not-allowed;
+  }
+  .status {
+    margin-top: 12px;
+    font-size: 0.9rem;
+    color: var(--muted);
+    text-align: center;
+  }
+  .status.error { color: #b3402e; }
+  .results { display: none; }
+  .results.show { display: block; }
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 20px;
+  }
+  .field {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  .field label {
+    display: block;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .field .value {
+    font-size: 0.98rem;
+    word-break: break-word;
+  }
+  .field .value.null { color: #b3402e; font-style: italic; }
+  .badge {
+    display: inline-block;
+    background: #f1e4da;
+    color: var(--accent-dark);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+  }
+  .badge.checksum-ok { background: #e2efe6; color: var(--ok); }
+  .badge.checksum-bad { background: #f7e2dd; color: #b3402e; }
+  .notes {
+    margin-top: 16px;
+    padding: 12px 14px;
+    background: #fbf7f0;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    color: #5c4a2e;
+  }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; }
+  pre {
+    background: #1e1c1a;
+    color: #eee;
+    padding: 14px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 0.8rem;
+    margin-top: 10px;
+  }
+  .privacy {
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Extrator de Documentos de Identidade</h1>
+    <p class="subtitle">Envie uma foto ou PDF de RG, CIN, CNH, CPF ou passaporte e receba os dados extraídos automaticamente.</p>
+
+    <div class="card">
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="fileInput" accept="image/*,.pdf,application/pdf" />
+        <div id="dropzoneText">
+          <strong>Clique para escolher um arquivo</strong>
+          <p>ou arraste aqui — JPG, PNG ou PDF</p>
+        </div>
+      </label>
+
+      <div class="preview" id="preview">
+        <img id="previewImg" alt="Pré-visualização" />
+        <div class="filename" id="previewFilename"></div>
+      </div>
+
+      <button class="primary" id="extractBtn" disabled>Extrair dados</button>
+      <div class="status" id="status"></div>
+    </div>
+
+    <div class="card results" id="resultsCard">
+      <span class="badge" id="docTypeBadge"></span>
+      <div class="field-grid" id="fieldGrid"></div>
+      <div class="notes" id="notes" style="display:none;"></div>
+      <details>
+        <summary>Ver JSON completo</summary>
+        <pre id="rawJson"></pre>
+      </details>
+    </div>
+
+    <p class="privacy">Os dados são enviados diretamente para processamento e não são armazenados neste site.</p>
+  </div>
+
+<script>
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const preview = document.getElementById('preview');
+  const previewImg = document.getElementById('previewImg');
+  const previewFilename = document.getElementById('previewFilename');
+  const extractBtn = document.getElementById('extractBtn');
+  const statusEl = document.getElementById('status');
+  const resultsCard = document.getElementById('resultsCard');
+  const fieldGrid = document.getElementById('fieldGrid');
+  const docTypeBadge = document.getElementById('docTypeBadge');
+  const notesEl = document.getElementById('notes');
+  const rawJsonEl = document.getElementById('rawJson');
+
+  let currentFile = null;
+
+  const FIELD_LABELS = {
+    full_name: 'Nome completo',
+    document_number: 'Número do documento',
+    cpf: 'CPF',
+    date_of_birth: 'Data de nascimento',
+    issue_date: 'Data de emissão',
+    expiry_date: 'Validade',
+    issuing_authority: 'Órgão emissor',
+  };
+
+  function setFile(file) {
+    if (!file) return;
+    currentFile = file;
+    extractBtn.disabled = false;
+    resultsCard.classList.remove('show');
+    statusEl.textContent = '';
+    statusEl.className = 'status';
+
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        previewImg.src = e.target.result;
+        previewImg.style.display = 'block';
+        previewFilename.textContent = file.name;
+        preview.classList.add('show');
+      };
+      reader.readAsDataURL(file);
+    } else {
+      previewImg.style.display = 'none';
+      previewFilename.textContent = file.name + ' (PDF)';
+      preview.classList.add('show');
+    }
+  }
+
+  dropzone.addEventListener('click', (e) => {
+    // label already triggers input click; avoid double trigger
+  });
+  fileInput.addEventListener('change', (e) => setFile(e.target.files[0]));
+
+  ['dragover', 'dragenter'].forEach(evt =>
+    dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.add('drag'); })
+  );
+  ['dragleave', 'drop'].forEach(evt =>
+    dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.remove('drag'); })
+  );
+  dropzone.addEventListener('drop', (e) => {
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      fileInput.files = e.dataTransfer.files;
+      setFile(file);
+    }
+  });
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderResults(data) {
+    fieldGrid.innerHTML = '';
+    docTypeBadge.textContent = data.document_type || 'DESCONHECIDO';
+    docTypeBadge.className = 'badge';
+
+    if (typeof data.cpf_checksum_valid === 'boolean') {
+      docTypeBadge.className += data.cpf_checksum_valid ? ' checksum-ok' : ' checksum-bad';
+      docTypeBadge.textContent += data.cpf_checksum_valid ? ' · CPF válido' : ' · CPF inválido';
+    }
+
+    Object.entries(FIELD_LABELS).forEach(([key, label]) => {
+      const val = data[key];
+      const field = document.createElement('div');
+      field.className = 'field';
+      field.innerHTML = `<label>${label}</label><div class="value ${val ? '' : 'null'}">${val ?? 'não identificado'}</div>`;
+      fieldGrid.appendChild(field);
+    });
+
+    if (data.extra_fields && Object.keys(data.extra_fields).length) {
+      Object.entries(data.extra_fields).forEach(([key, val]) => {
+        const field = document.createElement('div');
+        field.className = 'field';
+        field.innerHTML = `<label>${key}</label><div class="value ${val ? '' : 'null'}">${val ?? 'não identificado'}</div>`;
+        fieldGrid.appendChild(field);
+      });
+    }
+
+    const noteParts = [];
+    if (data.image_quality_notes) noteParts.push(data.image_quality_notes);
+    if (Array.isArray(data.low_confidence_fields) && data.low_confidence_fields.length) {
+      noteParts.push('Campos com baixa confiança: ' + data.low_confidence_fields.join('; '));
+    }
+    if (noteParts.length) {
+      notesEl.style.display = 'block';
+      notesEl.textContent = noteParts.join(' — ');
+    } else {
+      notesEl.style.display = 'none';
+    }
+
+    rawJsonEl.textContent = JSON.stringify(data, null, 2);
+    resultsCard.classList.add('show');
+  }
+
+  extractBtn.addEventListener('click', async () => {
+    if (!currentFile) return;
+    extractBtn.disabled = true;
+    statusEl.className = 'status';
+    statusEl.textContent = 'Analisando documento…';
+    resultsCard.classList.remove('show');
+
+    try {
+      const base64 = await fileToBase64(currentFile);
+      const res = await fetch('/api/extract', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          fileBase64: base64,
+          mediaType: currentFile.type || 'application/pdf',
+          fileName: currentFile.name,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        statusEl.className = 'status error';
+        statusEl.textContent = data.error || 'Ocorreu um erro ao processar o documento.';
+        extractBtn.disabled = false;
+        return;
+      }
+
+      statusEl.textContent = '';
+      renderResults(data);
+    } catch (err) {
+      statusEl.className = 'status error';
+      statusEl.textContent = 'Falha de conexão: ' + err.message;
+    } finally {
+      extractBtn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
